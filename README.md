@@ -86,7 +86,7 @@ unit tests).
 
 | Setting | Value |
 |---|---|
-| Bundle ID | `com.kylescudder.squaredaway` |
+| Bundle ID | `uk.co.kylescudder.squaredaway` |
 | Provisioning profile | App Store profile named `SquaredAway App Store` |
 | Secret `IOS_SQUAREDAWAY_PROFILE_BASE64` | that profile, base64-encoded |
 | Secrets shared with the other apps | `APPLE_TEAM_ID`, `APP_STORE_CONNECT_API_KEY_ID`, `APP_STORE_CONNECT_API_KEY_ISSUER_ID`, `APP_STORE_CONNECT_API_KEY_P8`, `IOS_DISTRIBUTION_CERTIFICATE_BASE64`, `IOS_DISTRIBUTION_CERTIFICATE_PASSWORD`, `IOS_KEYCHAIN_PASSWORD` |

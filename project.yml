@@ -1,6 +1,6 @@
 name: SquaredAway
 options:
-  bundleIdPrefix: com.kylescudder.squaredaway
+  bundleIdPrefix: uk.co.kylescudder.squaredaway
   deploymentTarget:
     iOS: "18.0"
   createIntermediateGroups: true
@@ -58,7 +58,7 @@ targets:
           - UIInterfaceOrientationLandscapeRight
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.kylescudder.squaredaway
+        PRODUCT_BUNDLE_IDENTIFIER: uk.co.kylescudder.squaredaway
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -78,7 +78,7 @@ targets:
       - path: SquaredAwayTests
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.kylescudder.squaredaway.tests
+        PRODUCT_BUNDLE_IDENTIFIER: uk.co.kylescudder.squaredaway.tests
         GENERATE_INFOPLIST_FILE: YES
         # Every test file imports the app as `AppUnderTest`.
         OTHER_SWIFT_FLAGS: $(inherited) -module-alias AppUnderTest=SquaredAway
