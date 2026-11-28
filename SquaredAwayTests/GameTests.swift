@@ -208,6 +208,32 @@ final class PracticeModelTests: XCTestCase {
         XCTAssertTrue(model.isDeadEnd)
     }
 
+    func testResetPutsTheRollBackAsDealt() async {
+        let (model, _) = makeModel()
+        await model.load(number: 19_410)
+        XCTAssertFalse(model.canReset)
+        let start = model.startDate
+        let solution = model.rated!.solution
+        model.place(solution[0])
+        model.place(solution[1])
+        model.rotate(.tee)
+        model.showHint()
+        XCTAssertTrue(model.canReset)
+
+        model.reset()
+
+        XCTAssertTrue(model.placements.isEmpty)
+        XCTAssertEqual(model.trayOrientation(.tee), .identity)
+        XCTAssertNil(model.hint)
+        XCTAssertNil(model.message)
+        XCTAssertNil(model.selected)
+        XCTAssertFalse(model.isDeadEnd)
+        XCTAssertFalse(model.canReset)
+        XCTAssertEqual(model.phase, .playing)
+        XCTAssertEqual(model.startDate, start, "the clock keeps running")
+        XCTAssertTrue(model.assisted, "help used before a reset still counts")
+    }
+
     func testRotatingAPlacedPieceKeepsItOnTheBoard() async {
         let (model, _) = makeModel()
         await model.load(number: 4_321)
