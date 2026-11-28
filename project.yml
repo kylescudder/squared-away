@@ -1,0 +1,86 @@
+name: SquaredAway
+options:
+  bundleIdPrefix: com.kylescudder.squaredaway
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    DEVELOPMENT_TEAM: ""
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    SWIFT_STRICT_CONCURRENCY: complete
+
+schemes:
+  SquaredAway:
+    build:
+      targets:
+        SquaredAway: all
+        SquaredAwayTests: [test]
+    run:
+      config: Debug
+      executable: SquaredAway
+    test:
+      targets:
+        - SquaredAwayTests
+
+targets:
+  SquaredAway:
+    type: application
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: SquaredAway
+    resources:
+      - path: SquaredAway/Resources
+        optional: true
+    info:
+      path: SquaredAway/Info.plist
+      properties:
+        CFBundleDisplayName: Squared Away
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: ""
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        ITSAppUsesNonExemptEncryption: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.kylescudder.squaredaway
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SWIFT_EMIT_LOC_STRINGS: YES
+      configs:
+        Release:
+          CODE_SIGN_IDENTITY: Apple Distribution
+          CODE_SIGN_STYLE: Manual
+          PROVISIONING_PROFILE_SPECIFIER: SquaredAway App Store
+
+  SquaredAwayTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: SquaredAwayTests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.kylescudder.squaredaway.tests
+        GENERATE_INFOPLIST_FILE: YES
+        # Every test file imports the app as `AppUnderTest`.
+        OTHER_SWIFT_FLAGS: $(inherited) -module-alias AppUnderTest=SquaredAway
+    dependencies:
+      - target: SquaredAway
