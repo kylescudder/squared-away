@@ -33,9 +33,32 @@ final class PracticeModel {
     var coachEnabled = false {
         didSet { refreshDeadEnd() }
     }
+    /// Drop a piece flipped when only its flipped side fits where it lands.
+    var autoFlipEnabled = true
 
     let stats: StatsStore
     private var dealGeneration = 0
+
+    /// A change to the board that Undo can take back.
+    private enum Change: Equatable {
+        case place(PieceKind)
+        case turn(PieceKind)
+        case takeBack(PieceKind)
+        case reset
+    }
+
+    private struct UndoStep {
+        let change: Change
+        let placements: [PieceKind: Placement]
+        let trayOrientations: [PieceKind: Orientation]
+    }
+
+    private var undoSteps: [UndoStep] = []
+
+    /// Two taps on the same placed piece within this many seconds take it
+    /// back to the tray.
+    static let doubleTapWindow: TimeInterval = 0.35
+    private var lastBoardTap: (piece: PieceKind, date: Date, turnedAtDepth: Int?)?
 
     init(stats: StatsStore) {
         self.stats = stats
@@ -98,6 +121,8 @@ final class PracticeModel {
         message = nil
         isDeadEnd = false
         lastSolveWasBest = false
+        undoSteps = []
+        lastBoardTap = nil
     }
 
     // MARK: Moving pieces
@@ -114,9 +139,32 @@ final class PracticeModel {
         isInteractive && placement.isOnBoard && placement.mask & occupied(excluding: placement.piece) == 0
     }
 
+    /// Where a piece dropped at `placement` would go: there as it is, or
+    /// flipped over in the same spot when only its flipped side fits and
+    /// auto-flip is on. Nil when neither fits.
+    func landing(for placement: Placement) -> Placement? {
+        if canPlace(placement) { return placement }
+        guard autoFlipEnabled else { return nil }
+        // Flipping side to side or top to bottom keeps the piece's footprint
+        // the same size, so it can land on the same origin.
+        let sideToSide = placement.orientation.mirrored()
+        let topToBottom = sideToSide.rotatedClockwise().rotatedClockwise()
+        let shape = placement.piece.cells(placement.orientation)
+        for orientation in [sideToSide, topToBottom] where placement.piece.cells(orientation) != shape {
+            let flipped = Placement(piece: placement.piece, orientation: orientation, origin: placement.origin)
+            if canPlace(flipped) { return flipped }
+        }
+        return nil
+    }
+
     @discardableResult
     func place(_ placement: Placement) -> Bool {
         guard canPlace(placement) else { return false }
+        guard placements[placement.piece] != placement else {
+            selected = placement.piece
+            return true
+        }
+        recordUndo(.place(placement.piece))
         placements[placement.piece] = placement
         trayOrientations[placement.piece] = placement.orientation
         selected = placement.piece
@@ -126,8 +174,50 @@ final class PracticeModel {
 
     func returnToTray(_ piece: PieceKind) {
         guard isInteractive, placements[piece] != nil else { return }
+        recordUndo(.takeBack(piece))
         placements[piece] = nil
         piecesChanged()
+    }
+
+    /// A tap on a piece on the board turns it. A second tap straight after
+    /// takes the piece back to the tray instead, cancelling the first tap's
+    /// turn. Returns false when the piece couldn't turn.
+    @discardableResult
+    func tapOnBoard(_ piece: PieceKind, at date: Date = .now) -> Bool {
+        guard isInteractive, placements[piece] != nil else { return false }
+        if let last = lastBoardTap, last.piece == piece, date.timeIntervalSince(last.date) < Self.doubleTapWindow {
+            lastBoardTap = nil
+            if let depth = last.turnedAtDepth, depth == undoSteps.count { undo() }
+            returnToTray(piece)
+            return true
+        }
+        let turned = rotate(piece)
+        lastBoardTap = (piece, date, turned ? undoSteps.count : nil)
+        return turned
+    }
+
+    // MARK: Undo
+
+    var canUndo: Bool { isInteractive && !undoSteps.isEmpty }
+
+    /// Takes back the last change to the board: a place, move, turn, take
+    /// back or reset. Turns in the tray aren't steps of their own.
+    func undo() {
+        guard canUndo, let step = undoSteps.popLast() else { return }
+        placements = step.placements
+        switch step.change {
+        case .reset:
+            trayOrientations = step.trayOrientations
+            selected = nil
+        case let .place(piece), let .turn(piece), let .takeBack(piece):
+            trayOrientations[piece] = step.trayOrientations[piece]
+            selected = piece
+        }
+        piecesChanged()
+    }
+
+    private func recordUndo(_ change: Change) {
+        undoSteps.append(UndoStep(change: change, placements: placements, trayOrientations: trayOrientations))
     }
 
     /// True when there is anything for Reset to undo.
@@ -140,6 +230,7 @@ final class PracticeModel {
     /// already used still counts, so a reset can't tidy up a record.
     func reset() {
         guard canReset else { return }
+        if !placements.isEmpty || !trayOrientations.isEmpty { recordUndo(.reset) }
         placements = [:]
         trayOrientations = [:]
         selected = nil
@@ -178,6 +269,7 @@ final class PracticeModel {
         for (dr, dc) in nudges {
             let candidate = Placement(piece: piece, orientation: orientation, origin: Cell(row: origin.row + dr, col: origin.col + dc))
             if canPlace(candidate) {
+                recordUndo(.turn(piece))
                 placements[piece] = candidate
                 trayOrientations[piece] = orientation
                 piecesChanged()

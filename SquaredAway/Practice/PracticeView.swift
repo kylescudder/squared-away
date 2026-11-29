@@ -5,6 +5,7 @@ struct PracticeView: View {
     @AppStorage(Settings.dealFilter) private var filter: DealFilter = .any
     @AppStorage(Settings.coach) private var coach = false
     @AppStorage(Settings.checkerboard) private var checkerboard = false
+    @AppStorage(Settings.autoFlip) private var autoFlip = true
 
     @State private var drag: DragState?
     @State private var gridFrame: CGRect = .zero
@@ -59,9 +60,11 @@ struct PracticeView: View {
         }
         .task {
             model.coachEnabled = coach
+            model.autoFlipEnabled = autoFlip
             if model.phase == .idle { await model.deal(filter) }
         }
         .onChange(of: coach) { _, enabled in model.coachEnabled = enabled }
+        .onChange(of: autoFlip) { _, enabled in model.autoFlipEnabled = enabled }
         .sensoryFeedback(.impact(weight: .light, intensity: 0.7), trigger: model.placements.count)
         .sensoryFeedback(.success, trigger: model.phase) { _, phase in phase == .solved }
         .sensoryFeedback(.error, trigger: bumpTrigger)
@@ -79,7 +82,9 @@ struct PracticeView: View {
             metrics: metrics,
             blockers: model.phase == .rolling ? [] : (model.puzzle?.blockers ?? []),
             checkerboard: checkerboard,
-            preview: drag.flatMap { target(for: $0, metrics: metrics) }.map { ($0, model.canPlace($0)) },
+            preview: drag.flatMap { target(for: $0, metrics: metrics) }.map { spot in
+                model.landing(for: spot).map { ($0, true) } ?? (spot, false)
+            },
             hint: model.hint,
             onGridFrame: { gridFrame = $0 }
         ) {
@@ -110,7 +115,7 @@ struct PracticeView: View {
             drag: $drag,
             onTap: {
                 withAnimation(.snappy(duration: 0.2)) {
-                    if !model.rotate(placement.piece) { bumpTrigger += 1 }
+                    if !model.tapOnBoard(placement.piece) { bumpTrigger += 1 }
                 }
             },
             onEnd: drop
@@ -144,12 +149,12 @@ struct PracticeView: View {
 
     private func drop(_ drag: DragState) {
         let metrics = GridMetrics.board(width: gridFrame.width)
-        let landing = target(for: drag, metrics: metrics)
+        let spot = target(for: drag, metrics: metrics)
         withAnimation(.snappy(duration: 0.18)) {
-            if let landing, model.place(landing) { return }
-            if landing == nil, drag.source == .board {
+            if let spot, let landing = model.landing(for: spot), model.place(landing) { return }
+            if spot == nil, drag.source == .board {
                 model.returnToTray(drag.piece)
-            } else if landing != nil {
+            } else if spot != nil {
                 bumpTrigger += 1
             }
         }
@@ -218,11 +223,14 @@ struct PracticeView: View {
                     withAnimation(.snappy(duration: 0.2)) { if !model.mirror(piece) { bumpTrigger += 1 } }
                 }
             }
-            ControlButton(title: "Hint", systemImage: "lightbulb", disabled: !model.isInteractive) {
-                model.showHint()
+            ControlButton(title: "Undo", systemImage: "arrow.uturn.backward", disabled: !model.canUndo) {
+                withAnimation(.snappy(duration: 0.2)) { model.undo() }
             }
             ControlButton(title: "Reset", systemImage: "arrow.counterclockwise", disabled: !model.canReset) {
                 withAnimation(.snappy(duration: 0.25)) { model.reset() }
+            }
+            ControlButton(title: "Hint", systemImage: "lightbulb", disabled: !model.isInteractive) {
+                model.showHint()
             }
             ControlButton(title: "Solve", systemImage: "eye", disabled: !model.isInteractive) {
                 withAnimation(.snappy(duration: 0.3)) { model.revealSolution() }
