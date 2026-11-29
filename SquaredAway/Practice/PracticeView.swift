@@ -221,8 +221,8 @@ struct PracticeView: View {
             ControlButton(title: "Hint", systemImage: "lightbulb", disabled: !model.isInteractive) {
                 model.showHint()
             }
-            ControlButton(title: "Clear", systemImage: "arrow.uturn.backward", disabled: !model.isInteractive || model.placements.isEmpty) {
-                withAnimation(.snappy(duration: 0.25)) { model.clearBoard() }
+            ControlButton(title: "Reset", systemImage: "arrow.counterclockwise", disabled: !model.canReset) {
+                withAnimation(.snappy(duration: 0.25)) { model.reset() }
             }
             ControlButton(title: "Solve", systemImage: "eye", disabled: !model.isInteractive) {
                 withAnimation(.snappy(duration: 0.3)) { model.revealSolution() }

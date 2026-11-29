@@ -130,9 +130,19 @@ final class PracticeModel {
         piecesChanged()
     }
 
-    func clearBoard() {
-        guard isInteractive, !placements.isEmpty else { return }
+    /// True when there is anything for Reset to undo.
+    var canReset: Bool {
+        isInteractive && (!placements.isEmpty || !trayOrientations.isEmpty || hint != nil || message != nil)
+    }
+
+    /// Puts the roll back as it was dealt: every piece back in the tray the
+    /// right way up and any hint gone. The clock keeps running and help
+    /// already used still counts, so a reset can't tidy up a record.
+    func reset() {
+        guard canReset else { return }
         placements = [:]
+        trayOrientations = [:]
+        selected = nil
         piecesChanged()
     }
 
