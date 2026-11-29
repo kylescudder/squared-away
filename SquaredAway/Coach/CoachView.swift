@@ -4,6 +4,7 @@ import SwiftUI
 struct CoachView: View {
     @AppStorage(Settings.coach) private var coach = false
     @AppStorage(Settings.checkerboard) private var checkerboard = false
+    @AppStorage(Settings.autoFlip) private var autoFlip = true
 
     var body: some View {
         NavigationStack {
@@ -29,6 +30,17 @@ struct CoachView: View {
                             }
                         } icon: {
                             Image(systemName: "checkerboard.rectangle")
+                        }
+                    }
+                    Toggle(isOn: $autoFlip) {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Auto-flip")
+                                Text("If a piece you're dragging only fits flipped over, the outline shows it flipped and it drops that way.")
+                                    .captionSecondary()
+                            }
+                        } icon: {
+                            Image(systemName: "arrow.left.and.right.righttriangle.left.righttriangle.right")
                         }
                     }
                 } header: {
