@@ -9,7 +9,9 @@ squares left. Built to get fast enough to beat Amelia.
 ## Features
 
 - **Practice.** Every real dice roll, drag-and-drop pieces (tap to turn,
-  Flip to mirror), a running clock, and a check the moment the board is full.
+  Flip to mirror, double-tap a placed piece to take it back), Undo and Reset,
+  a running clock, and a check the moment the board is full. Auto-flip drops
+  a piece flipped over when only that side fits.
 - **Difficulty from the maths.** Every roll's solutions are counted as it is
   dealt. Deal any roll, or only Easy, Medium, Hard or Brutal ones (the
   hardest 5%, down to 11 solutions).

@@ -234,6 +234,96 @@ final class PracticeModelTests: XCTestCase {
         XCTAssertTrue(model.assisted, "help used before a reset still counts")
     }
 
+    func testUndoStepsBackThroughBoardChanges() async {
+        let (model, _) = makeModel()
+        await model.load(number: 7_777)
+        XCTAssertFalse(model.canUndo)
+        let solution = model.rated!.solution
+        let first = solution[0], second = solution[1]
+        model.place(first)
+        model.place(second)
+        model.returnToTray(first.piece)
+        model.reset()
+        XCTAssertTrue(model.placements.isEmpty)
+
+        model.undo() // the reset
+        XCTAssertEqual(model.placements, [second.piece: second])
+        model.undo() // the take back
+        XCTAssertEqual(model.placements, [first.piece: first, second.piece: second])
+        model.undo() // the second place
+        XCTAssertEqual(model.placements, [first.piece: first])
+        model.undo() // the first place
+        XCTAssertTrue(model.placements.isEmpty)
+        XCTAssertFalse(model.canUndo)
+    }
+
+    func testUndoPutsAMovedOrTurnedPieceBack() async {
+        let (model, _) = makeModel()
+        await model.load(number: 4_321)
+        let bar = model.rated!.solution.first { $0.piece == .bar4 }!
+        model.place(bar)
+        if model.rotate(.bar4) {
+            model.undo()
+            XCTAssertEqual(model.placements[.bar4], bar)
+            XCTAssertEqual(model.trayOrientation(.bar4), bar.orientation)
+        }
+        // A tray turn isn't a step of its own.
+        model.rotate(.tee)
+        model.undo()
+        XCTAssertTrue(model.placements.isEmpty)
+        XCTAssertNotEqual(model.trayOrientation(.tee), .identity)
+    }
+
+    func testDoubleTapTakesAPieceBackWithoutTurningIt() async {
+        let (model, _) = makeModel()
+        await model.load(number: 4_321)
+        let piece = model.rated!.solution.first { $0.piece == .ell }!
+        model.place(piece)
+        let start = Date.now
+        model.tapOnBoard(.ell, at: start)
+        XCTAssertTrue(model.tapOnBoard(.ell, at: start.addingTimeInterval(0.2)))
+        XCTAssertNil(model.placements[.ell])
+        XCTAssertEqual(model.trayOrientation(.ell), piece.orientation, "the first tap's turn is cancelled")
+        model.undo()
+        XCTAssertEqual(model.placements[.ell], piece, "one undo puts it back as it was")
+    }
+
+    func testSlowTapsJustTurn() async {
+        let (model, _) = makeModel()
+        await model.load(number: 4_321)
+        let piece = model.rated!.solution.first { $0.piece == .ell }!
+        model.place(piece)
+        let start = Date.now
+        model.tapOnBoard(.ell, at: start)
+        model.tapOnBoard(.ell, at: start.addingTimeInterval(1))
+        XCTAssertNotNil(model.placements[.ell])
+    }
+
+    func testAutoFlipLandsTheFlippedSideWhenOnlyThatFits() async throws {
+        let (model, _) = makeModel()
+        await model.load(number: 1)
+        // A spot where a piece doesn't fit as it is, but does flipped over.
+        let spots = PieceKind.allCases.lazy.flatMap { piece in
+            piece.distinctOrientations.lazy.flatMap { orientation in
+                (0..<Board.cellCount).lazy.map { Placement(piece: piece, orientation: orientation, origin: Cell(index: $0)) }
+            }
+        }
+        let spot = try XCTUnwrap(spots.first { spot in
+            let flipped = Placement(piece: spot.piece, orientation: spot.orientation.mirrored(), origin: spot.origin)
+            return !model.canPlace(spot) && model.canPlace(flipped)
+                && spot.piece.cells(spot.orientation) != spot.piece.cells(flipped.orientation)
+        })
+        let landing = try XCTUnwrap(model.landing(for: spot))
+        XCTAssertNotEqual(landing.orientation, spot.orientation)
+        XCTAssertEqual(landing.origin, spot.origin)
+        XCTAssertTrue(model.place(landing))
+        XCTAssertEqual(model.trayOrientation(spot.piece), landing.orientation)
+
+        model.undo()
+        model.autoFlipEnabled = false
+        XCTAssertNil(model.landing(for: spot))
+    }
+
     func testRotatingAPlacedPieceKeepsItOnTheBoard() async {
         let (model, _) = makeModel()
         await model.load(number: 4_321)
