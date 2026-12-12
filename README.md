@@ -92,7 +92,7 @@ unit tests).
 | Provisioning profile | App Store profile named `SquaredAway App Store` |
 | Secret `IOS_SQUAREDAWAY_PROFILE_BASE64` | that profile, base64-encoded |
 | Secrets shared with the other apps | `APPLE_TEAM_ID`, `APP_STORE_CONNECT_API_KEY_ID`, `APP_STORE_CONNECT_API_KEY_ISSUER_ID`, `APP_STORE_CONNECT_API_KEY_P8`, `IOS_DISTRIBUTION_CERTIFICATE_BASE64`, `IOS_DISTRIBUTION_CERTIFICATE_PASSWORD`, `IOS_KEYCHAIN_PASSWORD` |
-| Runner | `xcode-27` (TestFlight), `macos-26` (PR build) |
+| Runner | `xcode-27` (TestFlight and PR build) |
 
 One-time Apple setup: register the bundle ID, create the App Store
 provisioning profile against the existing distribution certificate, and
