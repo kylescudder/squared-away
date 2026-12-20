@@ -1,4 +1,4 @@
-name: iOS · TestFlight
+name: Release (iOS)
 
 # Archives the app and uploads it to TestFlight through the App Store Connect
 # API. The README's Releasing section lists the one-time secrets.
